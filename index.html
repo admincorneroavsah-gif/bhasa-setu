@@ -1,0 +1,95 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bhasha Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#26306B">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--in:#26306B;--tu:#F2B705;--gr:#2F7D4F;--rd:#C8412D;--bg:#EEF5E9;--cd:#fff;--tx:#1c2233}
+@media(prefers-color-scheme:dark){:root{--bg:#141a2b;--cd:#202842;--tx:#eef1f8}}
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans Oriya","Noto Sans",system-ui,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--in);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2}
+header h1{font-size:21px;margin:0;flex:1}
+button{font:inherit;border:0;border-radius:14px;padding:10px 14px;background:var(--tu);color:#1c2233;font-weight:600;cursor:pointer}
+button:focus-visible{outline:3px solid var(--rd)}
+.g{background:var(--gr);color:#fff}.l{background:transparent;color:inherit;border:2px solid currentColor}
+main{padding:14px;max-width:720px;margin:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.c{background:var(--cd);border-radius:18px;padding:10px;text-align:center;border-bottom:4px solid var(--tu)}
+.e{font-size:50px;line-height:1.25}
+.big{padding:20px}.big .e{font-size:130px}
+.lab{margin:6px auto;font-size:22px;padding:4px 12px;border-radius:10px;width:fit-content}
+.on{background:var(--tu);color:#1c2233}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.home button{display:block;width:100%;font-size:24px;padding:24px;margin:12px 0;text-align:left}
+.t{text-align:left;margin-top:8px}.t span{width:96px}
+input{font:inherit;padding:8px;border-radius:10px;border:1px solid #888}
+</style></head><body>
+<header><h1>🌉 Bhasha Setu</h1><button class="l" onclick="home()">Home</button></header>
+<main id="m"><p>Loading…</p></main>
+<script src="lib/tf.min.js"></script><script src="lib/speech-commands.min.js"></script>
+<script>
+// [English, picture, Odia]. Edit this list to change the words.
+const W=[["rice","🍚","ଭାତ"],["water","💧","ପାଣି"],["milk","🥛","କ୍ଷୀର"],["egg","🥚","ଅଣ୍ଡା"],["mango","🥭","ଆମ୍ବ"],["banana","🍌","କଦଳୀ"],["fish","🐟","ମାଛ"],["cow","🐄","ଗାଈ"],["dog","🐕","କୁକୁର"],["cat","🐈","ବିରାଡ଼ି"],["bird","🐦","ଚଢ଼େଇ"],["tree","🌳","ଗଛ"],["sun","☀️","ସୂର୍ଯ୍ୟ"],["moon","🌙","ଜହ୍ନ"],["house","🏠","ଘର"],["mother","👩","ମା"],["father","👨","ବାପା"],["hand","✋","ହାତ"],["eye","👁️","ଆଖି"],["book","📖","ବହି"]];
+const PIN="1234"; // teacher PIN – change before use
+const $=s=>document.getElementById(s),m=$('m'),N={mt:'',or:'Odia',en:'English'};
+let MT=localStorage.mt||'Mother tongue',db,mr,lock;
+const req=indexedDB.open('bsetu',1);
+req.onupgradeneeded=e=>e.target.result.createObjectStore('r');
+req.onsuccess=e=>{db=e.target.result;home()};
+const st=w=>db.transaction('r',w).objectStore('r');
+const q=r=>new Promise(ok=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ok()});
+const get=k=>q(st('readonly').get(k)),put=(k,v)=>q(st('readwrite').put(v,k)),keys=()=>q(st('readonly').getAllKeys());
+const wait=t=>new Promise(r=>setTimeout(r,t));
+const playB=b=>new Promise(r=>{const a=new Audio(URL.createObjectURL(b));a.onended=r;a.onerror=r;a.play().catch(r)});
+const speak=(t,l)=>new Promise(r=>{if(!window.speechSynthesis)return r();const u=new SpeechSynthesisUtterance(t);u.lang=l;u.rate=.8;u.onend=r;u.onerror=r;speechSynthesis.speak(u);setTimeout(r,3500)});
+async function say(i,l){const x=await get(i+'_'+l);if(x&&x.ok)return playB(x.b);if(l=='en')return speak(W[i][0],'en-IN');if(l=='or')return speak(W[i][2],'or-IN')}
+function home(){stopL&&stopL();N.mt=MT;m.innerHTML=`<div class="home"><p style="font-size:19px">${MT} → ଓଡ଼ିଆ → English</p>
+<button onclick="learn()">📖 Learn words</button><button class="g" onclick="quiz()">⭐ Play picture quiz</button><button onclick="sayit()">🎤 Say it!</button><button class="l" onclick="teacher()">🎙️ Teacher: record words</button></div><p>Best quiz score: ${localStorage.best||0} / 10</p>`}
+function learn(){m.innerHTML='<div class="grid">'+W.map((w,i)=>`<button class="c" onclick="show(${i})"><div class="e">${w[1]}</div>${w[2]}</button>`).join('')+'</div>'}
+async function show(i){const w=W[i],tok=Math.random();show.t=tok;
+m.innerHTML=`<div class="c big"><div class="e">${w[1]}</div><div class="lab" id="l0">${MT}</div><div class="lab" id="l1">${w[2]}</div><div class="lab" id="l2">${w[0]}</div>
+<div class="row" style="justify-content:center"><button class="l" onclick="learn()">All words</button><button onclick="show(${i})">🔊 Hear again</button>${i<W.length-1?`<button class="g" onclick="show(${i+1})">Next word</button>`:''}</div></div>`;
+for(const[k,l]of[[0,'mt'],[1,'or'],[2,'en']]){if(show.t!=tok)return;const el=$('l'+k);if(!el)return;el.classList.add('on');await say(i,l);await wait(400);el.classList.remove('on')}}
+let qn,qs,ans;
+function quiz(){qn=0;qs=0;next()}
+function next(){lock=0;if(qn==10){localStorage.best=Math.max(qs,+(localStorage.best||0));
+m.innerHTML=`<div class="c big"><div class="e" style="font-size:60px">${'⭐'.repeat(qs)||'🙂'}</div><p class="lab">You got ${qs} out of 10</p><div class="row" style="justify-content:center"><button class="g" onclick="quiz()">Play again</button><button class="l" onclick="home()">Home</button></div></div>`;return}
+ans=Math.floor(Math.random()*W.length);const o=new Set([ans]);while(o.size<4)o.add(Math.floor(Math.random()*W.length));
+m.innerHTML=`<div class="row"><b style="flex:1">Question ${qn+1} of 10 · ⭐ ${qs}</b><button onclick="hear()">🔊 Listen</button></div><div class="grid" style="grid-template-columns:1fr 1fr">${[...o].sort(()=>Math.random()-.5).map(i=>`<button class="c" onclick="pick(${i},this)"><div class="e" style="font-size:80px">${W[i][1]}</div></button>`).join('')}</div>`;hear()}
+async function hear(){const x=await get(ans+'_mt');say(ans,x&&x.ok?'mt':'or')}
+function pick(i,el){if(lock)return;lock=1;qn++;if(i==ans)qs++;el.style.background=i==ans?'var(--gr)':'var(--rd)';setTimeout(next,900)}
+function teacher(){if(sessionStorage.ok||prompt('Enter teacher PIN')===PIN){sessionStorage.ok=1;rec()}}
+async function rec(){N.mt=MT;const ks=await keys(),ok={};for(const k of ks)ok[k]=(await get(k)).ok;
+m.innerHTML=`<div class="c t"><div class="row">Mother tongue: <input id="mt" value="${MT}" size="12"><button class="g" onclick="localStorage.mt=MT=$('mt').value;rec()">Save name</button></div>
+<div class="row"><button onclick="exp()">Export language pack</button><label class="l" style="padding:8px 12px;border:2px solid;border-radius:14px">Import pack <input type="file" accept=".json" hidden onchange="imp(this.files[0])"></label></div>
+<p>Tap 🎙️ to record, tap again to stop. Children hear a recording only after you tap Approve.</p></div>`+
+W.map((w,i)=>`<div class="c t"><b>${w[1]} ${w[2]} / ${w[0]}</b>${['mt','or','en'].map(l=>{const k=i+'_'+l;return`<div class="row"><span>${N[l]}</span><button id="r${k}" onclick="recK(${i},'${l}',this)">🎙️</button>${k in ok?`<button class="l" onclick="get('${k}').then(x=>playB(x.b))">▶ Play</button><button class="${ok[k]?'g':''}" onclick="ap('${k}')">${ok[k]?'✔ Approved':'Approve'}</button>`:''}</div>`}).join('')}</div>`).join('')}
+async function recK(i,l,b){if(mr&&mr.state=='recording'){mr.stop();return}
+try{const s=await navigator.mediaDevices.getUserMedia({audio:true}),ch=[];mr=new MediaRecorder(s);mr.ondataavailable=e=>ch.push(e.data);
+mr.onstop=async()=>{s.getTracks().forEach(t=>t.stop());await put(i+'_'+l,{b:new Blob(ch,{type:mr.mimeType}),ok:false});await rec();$('r'+i+'_'+l).scrollIntoView({block:'center'})};
+mr.start();b.textContent='⏹ Stop';b.style.background='var(--rd)';b.style.color='#fff'}
+catch(e){alert('Microphone is not available. Open the app from its https:// link or localhost, and allow microphone access.')}}
+async function ap(k){const x=await get(k);x.ok=!x.ok;await put(k,x);const y=scrollY;await rec();scrollTo(0,y)}
+const toURL=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+async function exp(){const o={mt:MT,r:{}};for(const k of await keys()){const x=await get(k);if(x.ok)o.r[k]=await toURL(x.b)}
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='bhasha-setu-'+MT+'.json';a.click()}
+async function imp(f){if(!f)return;try{const o=JSON.parse(await f.text());for(const k in o.r)await put(k,{b:await(await fetch(o.r[k])).blob(),ok:true});localStorage.mt=MT=o.mt;alert('Language pack imported.');rec()}catch(e){alert('This file is not a Bhasha Setu language pack.')}}
+
+let rz,lab=[],sq,sn,ss,si;
+async function loadModel(){if(rz)return 1;if(!window.speechCommands)return 0;try{rz=speechCommands.create('BROWSER_FFT',undefined,'model/model.json','model/metadata.json');await rz.ensureModelLoaded();lab=rz.wordLabels();return 1}catch(e){rz=null;return 0}}
+const stopL=async()=>{try{if(rz&&rz.isListening())await rz.stopListening()}catch(e){}};
+async function sayit(){m.innerHTML='<p>Loading the speech model…</p>';
+if(!await loadModel()){m.innerHTML='<div class="c"><p>No speech model found. Train a model in Teachable Machine and put its three files in the <b>model</b> folder.</p><button onclick="home()">Home</button></div>';return}
+sq=W.map((w,i)=>i).filter(i=>lab.includes(W[i][0]));
+if(!sq.length){m.innerHTML='<div class="c"><p>The model’s class names don’t match the app’s words. Name each class with the English word, e.g. rice, water.</p><button onclick="home()">Home</button></div>';return}
+sn=0;ss=0;sayNext()}
+function sayNext(){stopL();if(sn==5){m.innerHTML=`<div class="c big"><div class="e" style="font-size:60px">${'⭐'.repeat(ss)||'🙂'}</div><p class="lab">You said ${ss} of 5 words</p><div class="row" style="justify-content:center"><button class="g" onclick="sayit()">Play again</button><button class="l" onclick="home()">Home</button></div></div>`;return}
+si=sq[Math.floor(Math.random()*sq.length)];
+m.innerHTML=`<div class="c big"><div class="e">${W[si][1]}</div><p class="lab" id="fb">Say this word in ${MT}</p><div class="row" style="justify-content:center"><button class="l" onclick="say(si,'mt')">🔊 Hear it</button><button class="g" id="sb" onclick="listen()">🎤 Speak</button><button class="l" onclick="sn++;sayNext()">Skip</button></div><p>Word ${sn+1} of 5 · ⭐ ${ss}</p></div>`}
+async function listen(){const fb=$('fb'),b=$('sb'),me=si;b.disabled=1;fb.textContent='Listening…';let done=0;
+const fin=async ok=>{if(done||si!=me)return;done=1;await stopL();
+if(ok){ss++;sn++;fb.textContent='⭐ Well done!';fb.classList.add('on');setTimeout(sayNext,1200)}
+else{fb.textContent='Listen, then try again';b.disabled=0;await say(si,'mt')}};
+try{await rz.listen(r=>{const s=r.scores;let k=0;for(let j=1;j<s.length;j++)if(s[j]>s[k])k=j;if(lab[k]==W[me][0]&&s[k]>=.75)fin(true)},{probabilityThreshold:.75,invokeCallbackOnNoiseAndUnknown:true,overlapFactor:.5});setTimeout(()=>fin(false),4000)}
+catch(e){alert('Microphone is not available. Open the app from its https:// link or localhost, and allow microphone access.');b.disabled=0}}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
