@@ -74,13 +74,13 @@ async function exp(){const o={mt:MT,r:{}};for(const k of await keys()){const x=a
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='bhasha-setu-'+MT+'.json';a.click()}
 async function imp(f){if(!f)return;try{const o=JSON.parse(await f.text());for(const k in o.r)await put(k,{b:await(await fetch(o.r[k])).blob(),ok:true});localStorage.mt=MT=o.mt;alert('Language pack imported.');rec()}catch(e){alert('This file is not a Bhasha Setu language pack.')}}
 
-let rz,lab=[],sq,sn,ss,si;
-async function loadModel(){if(rz)return 1;if(!window.speechCommands)return 0;try{rz=speechCommands.create('BROWSER_FFT',undefined,'model/model.json','model/metadata.json');await rz.ensureModelLoaded();lab=rz.wordLabels();return 1}catch(e){rz=null;return 0}}
+let rz,lab=[],loadErr='',sq,sn,ss,si;
+async function loadModel(){if(rz)return 1;loadErr='';if(!window.speechCommands){loadErr='lib/speech-commands.min.js failed to load. Check that the lib folder is uploaded to GitHub.';return 0}try{const base=new URL('./model/',location.href).href;rz=speechCommands.create('BROWSER_FFT',undefined,base+'model.json',base+'metadata.json');await rz.ensureModelLoaded();lab=rz.wordLabels().map(x=>x.trim().toLowerCase());return 1}catch(e){loadErr=e&&e.message?e.message:String(e);rz=null;return 0}}
 const stopL=async()=>{try{if(rz&&rz.isListening())await rz.stopListening()}catch(e){}};
 async function sayit(){m.innerHTML='<p>Loading the speech model…</p>';
-if(!await loadModel()){m.innerHTML='<div class="c"><p>No speech model found. Train a model in Teachable Machine and put its three files in the <b>model</b> folder.</p><button onclick="home()">Home</button></div>';return}
+if(!await loadModel()){m.innerHTML=`<div class="c"><p>No speech model found. Train a model in Teachable Machine and put its three files in the <b>model</b> folder.</p><p style="font-size:13px;opacity:.8">Details: ${loadErr}</p><button onclick="home()">Home</button></div>`;return}
 sq=W.map((w,i)=>i).filter(i=>lab.includes(W[i][0]));
-if(!sq.length){m.innerHTML='<div class="c"><p>The model’s class names don’t match the app’s words. Name each class with the English word, e.g. rice, water.</p><button onclick="home()">Home</button></div>';return}
+if(!sq.length){m.innerHTML=`<div class="c"><p>The model’s class names don’t match the app’s words. Name each class with the English word, e.g. rice, water.</p><p style="font-size:13px;opacity:.8">Found classes: ${lab.join(', ')}</p><button onclick="home()">Home</button></div>`;return}
 sn=0;ss=0;sayNext()}
 function sayNext(){stopL();if(sn==5){m.innerHTML=`<div class="c big"><div class="e" style="font-size:60px">${'⭐'.repeat(ss)||'🙂'}</div><p class="lab">You said ${ss} of 5 words</p><div class="row" style="justify-content:center"><button class="g" onclick="sayit()">Play again</button><button class="l" onclick="home()">Home</button></div></div>`;return}
 si=sq[Math.floor(Math.random()*sq.length)];
